@@ -1,8 +1,9 @@
-import { Plugin } from "@opencode/plugin/tui"
+import { Plugin, usePlugin } from "@opencode/plugin/tui"
 import type { PanelInput } from "@opencode/plugin/tui/context"
 import { EmbeddedTerminalRenderable, type TextareaRenderable } from "@opentui/core"
 import { extend } from "@opentui/solid"
 import { createEffect, onCleanup, onMount, Show } from "solid-js"
+import { palette } from "./palette.ts"
 import { launch } from "./reviewer.ts"
 import { chatFiles, fileReview, history, replies, type Review } from "./sources.ts"
 
@@ -29,12 +30,17 @@ function Reviewer(props: {
   preview: (markdown: string) => void
   finish: (error?: string) => void
 }) {
+  const ctx = usePlugin()
   let terminal: EmbeddedTerminalRenderable | undefined
   let child: ReturnType<typeof launch> | undefined
+  const paint = () => {
+    if (terminal && !terminal.isDestroyed) terminal.write(palette(ctx.theme, ctx.themeMode, props.panel.presentation === "fullscreen"))
+  }
+  createEffect(paint)
   onMount(() => {
     try {
       child = launch(props.target.cwd, props.target.review, props.panel.width, 24,
-        data => terminal?.write(data), props.preview, props.finish)
+        data => { terminal?.write(data); paint() }, props.preview, props.finish)
     } catch (error) {
       queueMicrotask(() => props.finish(String(error)))
     }
