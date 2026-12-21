@@ -14,15 +14,23 @@ Install Plannotator separately. This plugin does not download it.
 ## Install
 
 ```sh
-opencode plugin add github:antoncarrot/opencode-annotate#main
+opencode plugin add @antoncarrot/opencode-annotate@latest
 ```
 
-This install follows the `main` branch. OpenCode checks for a newer commit on startup and every 24 hours. It installs that commit. It reloads the plugin.
+OpenCode checks this tag on startup and every 24 hours. It installs a newer release. It reloads the plugin.
 
-An install without `#main` stays on the commit from install time. Update that install with:
+An exact version stays on that release:
 
 ```sh
-opencode plugin update github:antoncarrot/opencode-annotate
+opencode plugin add @antoncarrot/opencode-annotate@0.1.0
+```
+
+Replace a GitHub or local entry before you add this package. Two entries load the plugin twice.
+
+To follow unreleased commits on `main`:
+
+```sh
+opencode plugin add github:antoncarrot/opencode-annotate#main
 ```
 
 Run `/reload` if the commands do not appear. OpenCode does not need a restart.
@@ -71,4 +79,4 @@ Press `q` in Plannotator to close the review without a preview.
 - If you discard the OpenCode preview, Plannotator can still mark those notes as sent.
 - Windows and remote OpenCode servers are not supported.
 
-See [verification results](main-verification.md) for the automated and macOS checks.
+See the [verification results](https://github.com/antoncarrot/opencode-annotate/blob/main/main-verification.md) for the automated and macOS checks.
