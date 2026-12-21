@@ -38,3 +38,53 @@ export function palette<Color extends ColorLike>(theme: PaletteTheme<Color>, mod
   return colors.map((color, index) => `\x1b]4;${index};${hex(color)}\x1b\\`).join("")
     + `\x1b]10;${hex(theme.text.base)}\x1b\\\x1b]11;${hex(background)}\x1b\\`
 }
+
+export function terminalOutput(write: (data: string | Uint8Array) => void) {
+  let state: "text" | "escape" | "csi" | "osc" | "string" = "text"
+  let continuation = 0
+  let current = ""
+  let requested = ""
+
+  function applyPalette() {
+    if (state !== "text" || continuation || current === requested) return
+    current = requested
+    write(current)
+  }
+
+  // Resize or theme changes can arrive while the terminal is parsing a token.
+  // Track its boundary without decoding or changing the bytes sent to it.
+  return {
+    palette(sequence: string) {
+      requested = sequence
+      applyPalette()
+    },
+    write(bytes: Uint8Array) {
+      for (const byte of bytes) {
+        if (byte === 0x18 || byte === 0x1a) {
+          continuation = 0
+          state = "text"
+        } else if (byte === 0x1b) {
+          continuation = 0
+          state = "escape"
+        } else if (state === "osc" || state === "string") {
+          if (state === "osc" && byte === 7) state = "text"
+        } else if (state === "escape") {
+          if (byte === 0x5b) state = "csi"
+          else if (byte === 0x5d) state = "osc"
+          else if (byte === 0x50 || byte === 0x58 || byte === 0x5e || byte === 0x5f) state = "string"
+          else if (byte >= 0x30) state = "text"
+        } else if (state === "csi") {
+          if (byte >= 0x40 && byte <= 0x7e) state = "text"
+        } else if (continuation && byte >= 0x80 && byte <= 0xbf) {
+          continuation--
+        } else {
+          continuation = byte >= 0xf0 && byte <= 0xf4 ? 3
+            : byte >= 0xe0 && byte <= 0xef ? 2
+            : byte >= 0xc2 && byte <= 0xdf ? 1 : 0
+        }
+      }
+      write(bytes)
+      applyPalette()
+    },
+  }
+}
